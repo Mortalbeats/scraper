@@ -1,0 +1,1346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Marvel &amp; DC Reader</title>
+<style>
+:root{
+  --bg:#0d1017; --bg2:#141926; --card:#1a2032; --card2:#222a42;
+  --txt:#eef1fa; --sub:#9aa3c0; --line:#2a3350;
+  --red:#ff4141; --gold:#ffb43d; --blue:#3d7bff; --accent:#ff5252;
+  --ok:#2ecc71; --shadow:0 10px 30px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;height:100%;}
+body{
+  background:var(--bg); color:var(--txt);
+  font-family:'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+  overflow-x:hidden;
+}
+img{display:block; max-width:100%;}
+button{font-family:inherit; cursor:pointer; border:none; background:none; color:inherit;}
+input{font-family:inherit;}
+a{color:inherit; text-decoration:none;}
+
+/* ---------- top bar ---------- */
+#topbar{
+  position:fixed; top:0; left:0; right:0; z-index:50;
+  display:flex; align-items:center; gap:10px;
+  padding:calc(10px + env(safe-area-inset-top)) 14px 10px;
+  background:rgba(13,16,23,.92); backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);
+}
+#topbar .logo{display:flex; align-items:center; gap:9px; font-weight:800; font-size:17px; letter-spacing:.3px;}
+#topbar .logo .badge{
+  width:32px; height:32px; border-radius:9px; flex:none;
+  background:linear-gradient(135deg,var(--red),var(--gold));
+  display:flex; align-items:center; justify-content:center;
+  font-size:16px; color:#fff; box-shadow:0 4px 14px rgba(255,65,65,.35);
+}
+#topbar .logo small{display:block; font-size:10px; color:var(--sub); font-weight:600; letter-spacing:1.5px;}
+.iconbtn{
+  width:38px; height:38px; border-radius:12px; display:flex; align-items:center; justify-content:center;
+  background:var(--card); border:1px solid var(--line);
+}
+.iconbtn:active{transform:scale(.92);}
+.spacer{flex:1;}
+#backBtn{display:none;}
+
+/* ---------- layout ---------- */
+main{
+  padding:calc(64px + env(safe-area-inset-top)) 0 calc(84px + env(safe-area-inset-bottom));
+  min-height:100vh;
+}
+.wrap{padding:0 14px;}
+.section-title{
+  display:flex; align-items:center; justify-content:space-between;
+  margin:22px 2px 12px;
+}
+.section-title h2{font-size:17px; margin:0; letter-spacing:.4px;}
+.section-title .link{color:var(--gold); font-size:13px; font-weight:600;}
+
+/* ---------- hero ---------- */
+.hero{
+  margin:14px; border-radius:20px; padding:22px 20px;
+  background:radial-gradient(1200px 400px at 10% -20%, rgba(255,65,65,.35), transparent),
+             radial-gradient(900px 400px at 110% 20%, rgba(61,123,255,.35), transparent),
+             var(--bg2);
+  border:1px solid var(--line); box-shadow:var(--shadow);
+}
+.hero h1{margin:0 0 6px; font-size:23px; line-height:1.2;}
+.hero p{margin:0 0 16px; color:var(--sub); font-size:13.5px; line-height:1.5;}
+.hero .tiles{display:flex; gap:12px;}
+.tile{
+  flex:1; padding:16px 14px; border-radius:16px; font-weight:800; font-size:15px;
+  letter-spacing:1.2px; text-align:center; color:#fff;
+}
+.tile.marvel{background:linear-gradient(135deg,#e52521,#ff7a3d); box-shadow:0 8px 22px rgba(229,37,33,.35);}
+.tile.dc{background:linear-gradient(135deg,#1f63e0,#41b0ff); box-shadow:0 8px 22px rgba(31,99,224,.35);}
+.tile:active{transform:scale(.96);}
+.tile small{display:block; font-size:10px; opacity:.85; letter-spacing:.6px; margin-top:3px; font-weight:600;}
+
+/* ---------- horizontal rail ---------- */
+.rail{
+  display:flex; gap:12px; overflow-x:auto; padding:2px 14px 8px;
+  scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch;
+}
+.rail::-webkit-scrollbar{display:none;}
+.rail .card{min-width:132px; max-width:132px; scroll-snap-align:start;}
+
+/* ---------- comic card ---------- */
+.card{
+  background:var(--card); border-radius:16px; overflow:hidden;
+  border:1px solid var(--line); transition:transform .15s ease;
+}
+.card:active{transform:scale(.96);}
+.card .cover{
+  width:100%; aspect-ratio:250/350; object-fit:cover; background:var(--card2);
+}
+.card .body{padding:9px 10px 11px;}
+.card .title{
+  font-size:12.5px; font-weight:700; line-height:1.35; height:2.7em; overflow:hidden;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+}
+.card .meta{margin-top:6px; display:flex; align-items:center; gap:6px;}
+.pill{
+  font-size:10px; font-weight:700; padding:3px 8px; border-radius:999px;
+  background:rgba(255,180,61,.15); color:var(--gold); letter-spacing:.3px;
+  max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.pill.hot{background:rgba(255,65,65,.18); color:#ff7a7a;}
+.pill.blue{background:rgba(61,123,255,.16); color:#7fb0ff;}
+.views{font-size:10px; color:var(--sub); white-space:nowrap;}
+
+/* ---------- list rows (latest) ---------- */
+.row{
+  display:flex; gap:12px; background:var(--card); border:1px solid var(--line);
+  border-radius:16px; padding:10px; margin-bottom:10px;
+}
+.row:active{transform:scale(.985);}
+.row img{width:74px; height:104px; object-fit:cover; border-radius:10px; flex:none; background:var(--card2);}
+.row .info{flex:1; min-width:0; display:flex; flex-direction:column; justify-content:center;}
+.row .info .t{font-size:13.5px; font-weight:700; line-height:1.35;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+.row .info .d{font-size:11px; color:var(--sub); margin-top:5px; line-height:1.5;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+.row .info .b{display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;}
+
+/* ---------- grids ---------- */
+.grid{display:grid; grid-template-columns:repeat(3,1fr); gap:11px;}
+.grid.wide{grid-template-columns:repeat(2,1fr);}
+
+/* ---------- bottom nav ---------- */
+#tabbar{
+  position:fixed; left:0; right:0; bottom:0; z-index:50;
+  display:flex; background:rgba(20,25,38,.96); backdrop-filter:blur(14px);
+  border-top:1px solid var(--line);
+  padding:8px 6px calc(8px + env(safe-area-inset-bottom));
+}
+#tabbar .tab{
+  flex:1; display:flex; flex-direction:column; align-items:center; gap:3px;
+  font-size:10.5px; color:var(--sub); font-weight:600; padding:4px 0;
+}
+#tabbar .tab svg{width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.9;
+  stroke-linecap:round; stroke-linejoin:round;}
+#tabbar .tab.on{color:var(--gold);}
+#tabbar .tab.on svg{stroke:var(--gold);}
+
+/* ---------- detail ---------- */
+.detail-hero{position:relative; padding:14px;}
+.detail-hero .bgblur{
+  position:absolute; inset:0; background-size:cover; background-position:center;
+  filter:blur(26px) saturate(1.2); opacity:.30;
+  -webkit-mask-image:linear-gradient(#000 30%, transparent);
+  mask-image:linear-gradient(#000 30%, transparent);
+}
+.detail-hero .inner{position:relative; display:flex; gap:15px;}
+.detail-hero .cover{
+  width:128px; height:180px; object-fit:cover; border-radius:14px; flex:none;
+  box-shadow:var(--shadow); background:var(--card2);
+}
+.detail-hero h1{font-size:19px; margin:2px 0 8px; line-height:1.28;}
+.detail-hero .metarow{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;}
+.btnrow{display:flex; gap:9px; margin:14px 0 4px;}
+.btn{
+  flex:1; padding:13px 10px; border-radius:14px; font-size:13.5px; font-weight:800;
+  text-align:center; letter-spacing:.3px;
+}
+.btn.primary{background:linear-gradient(135deg,var(--red),var(--gold)); color:#fff;
+  box-shadow:0 8px 22px rgba(255,82,82,.35);}
+.btn.ghost{background:var(--card); border:1px solid var(--line); color:var(--txt);}
+.btn.saved{background:rgba(46,204,113,.16); color:var(--ok); border:1px solid rgba(46,204,113,.35);}
+.btn:active{transform:scale(.96);}
+.synopsis{margin:16px 2px 4px; color:#c9d0e8; font-size:13px; line-height:1.65;}
+.synopsis.clamp{display:-webkit-box; -webkit-line-clamp:5; -webkit-box-orient:vertical; overflow:hidden;}
+.more-link{color:var(--gold); font-size:12.5px; font-weight:700; margin:8px 2px; display:inline-block;}
+
+/* ---------- chapters ---------- */
+.chap-head{display:flex; align-items:center; justify-content:space-between; margin:20px 2px 10px;}
+.chap-head h2{font-size:16px; margin:0;}
+.seg{display:flex; background:var(--card); border:1px solid var(--line); border-radius:11px; overflow:hidden;}
+.seg button{padding:7px 12px; font-size:11px; font-weight:700; color:var(--sub);}
+.seg button.on{background:var(--gold); color:#241a05;}
+.chap{
+  display:flex; align-items:center; gap:10px;
+  background:var(--card); border:1px solid var(--line);
+  padding:12px 13px; border-radius:13px; margin-bottom:8px;
+}
+.chap:active{background:var(--card2);}
+.chap .n{flex:1; min-width:0; font-size:13px; font-weight:600;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.chap .dt{font-size:10.5px; color:var(--sub); flex:none;}
+.chap .go{color:var(--gold); font-size:16px;}
+.chap.reading{border-color:var(--gold); background:rgba(255,180,61,.08);}
+
+/* ---------- reader ---------- */
+.reader-top{
+  position:fixed; top:0; left:0; right:0; z-index:60;
+  display:flex; align-items:center; gap:10px;
+  padding:calc(10px + env(safe-area-inset-top)) 12px 10px;
+  background:linear-gradient(rgba(10,12,18,.95), rgba(10,12,18,.75) 80%, transparent);
+  transition:transform .25s ease, opacity .25s ease;
+}
+.reader-top .t{flex:1; min-width:0;}
+.reader-top .t .n{font-size:13px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.reader-top .t .p{font-size:11px; color:var(--sub);}
+.reader-bottom{
+  position:fixed; left:0; right:0; bottom:0; z-index:60;
+  display:flex; gap:9px; padding:12px 12px calc(12px + env(safe-area-inset-bottom));
+  background:linear-gradient(transparent, rgba(10,12,18,.92) 30%);
+  transition:transform .25s ease, opacity .25s ease;
+}
+body.chrome-off .reader-top{transform:translateY(-110%); opacity:0;}
+body.chrome-off .reader-bottom{transform:translateY(110%); opacity:0;}
+.reader-bottom .btn{padding:12px 8px; font-size:12.5px;}
+.pages{padding:calc(56px + env(safe-area-inset-top)) 0 calc(8px + env(safe-area-inset-bottom)); background:#000;}
+.pages .page img{width:100%; min-height:120px; background:#111; margin:0 auto;}
+.page-num{
+  text-align:center; color:#3d4460; font-size:10px; padding:6px 0 10px; letter-spacing:1px;
+}
+.chapter-end{
+  margin:26px 16px calc(20px + env(safe-area-inset-bottom)); padding:22px 18px;
+  background:var(--card); border:1px solid var(--line); border-radius:18px; text-align:center;
+}
+.chapter-end h3{margin:0 0 6px; font-size:16px;}
+.chapter-end p{margin:0 0 16px; color:var(--sub); font-size:12.5px;}
+
+/* ---------- library / search ---------- */
+.searchbar{
+  display:flex; gap:9px; margin:14px;
+}
+.searchbar input{
+  flex:1; background:var(--card); border:1px solid var(--line); color:var(--txt);
+  border-radius:14px; padding:13px 15px; font-size:14px; outline:none;
+}
+.searchbar input:focus{border-color:var(--gold);}
+.searchbar .btn{flex:none; padding:13px 18px;}
+.cont-row{
+  display:flex; gap:12px; align-items:center; background:var(--card);
+  border:1px solid var(--line); border-radius:15px; padding:10px; margin-bottom:10px;
+}
+.cont-row img{width:56px; height:78px; object-fit:cover; border-radius:9px; flex:none; background:var(--card2);}
+.cont-row .info{flex:1; min-width:0;}
+.cont-row .info .t{font-size:13px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.cont-row .info .s{font-size:11px; color:var(--sub); margin-top:3px;}
+.bar{height:5px; border-radius:99px; background:var(--card2); margin-top:8px; overflow:hidden;}
+.bar i{display:block; height:100%; background:linear-gradient(90deg,var(--red),var(--gold)); border-radius:99px;}
+
+.empty{
+  text-align:center; padding:54px 30px; color:var(--sub);
+}
+.empty .big{font-size:46px; margin-bottom:12px;}
+.empty h3{color:var(--txt); margin:0 0 8px; font-size:16px;}
+.empty p{margin:0 0 18px; font-size:13px; line-height:1.6;}
+
+/* ---------- states ---------- */
+.skel{background:linear-gradient(100deg,var(--card) 40%,var(--card2) 50%,var(--card) 60%);
+  background-size:200% 100%; animation:sh 1.2s infinite;}
+@keyframes sh{to{background-position:-200% 0;}}
+.skel-card{border-radius:16px; height:236px;}
+.skel-row{border-radius:16px; height:124px; margin-bottom:10px;}
+.errorbox{
+  margin:16px 14px; padding:22px 18px; border-radius:16px;
+  background:rgba(255,65,65,.08); border:1px solid rgba(255,65,65,.3); text-align:center;
+}
+.errorbox h3{margin:0 0 8px; font-size:15px;}
+.errorbox p{margin:0 0 15px; color:var(--sub); font-size:12.5px; line-height:1.6;}
+.loadmore{display:block; margin:16px auto 6px; padding:12px 26px; border-radius:13px;
+  background:var(--card); border:1px solid var(--line); font-weight:700; font-size:13px;}
+.loadmore:disabled{opacity:.5;}
+
+#toast{
+  position:fixed; left:50%; bottom:calc(86px + env(safe-area-inset-bottom));
+  transform:translateX(-50%) translateY(20px); opacity:0; pointer-events:none;
+  background:#fff; color:#111; font-size:12.5px; font-weight:700;
+  padding:11px 18px; border-radius:99px; z-index:99; transition:all .3s ease;
+  box-shadow:0 12px 30px rgba(0,0,0,.4); max-width:82vw; text-align:center;
+}
+#toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+.alphabar{display:flex; gap:6px; overflow-x:auto; padding:4px 14px 10px;}
+.alphabar::-webkit-scrollbar{display:none;}
+.alphabar button{
+  flex:none; width:31px; height:31px; border-radius:9px; background:var(--card);
+  border:1px solid var(--line); font-size:11.5px; font-weight:700; color:var(--sub);
+}
+.alphabar button.on{background:var(--gold); color:#241a05; border-color:var(--gold);}
+</style>
+</head>
+<body>
+
+<header id="topbar">
+  <button class="iconbtn" id="backBtn" aria-label="Back">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#eef1fa" stroke-width="2.2"
+      stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+  </button>
+  <div class="logo" id="logoBox">
+    <div class="badge">C</div>
+    <div>Comic Reader<small>MARVEL &amp; DC</small></div>
+  </div>
+  <div class="spacer"></div>
+  <button class="iconbtn" id="searchBtn" aria-label="Search">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#eef1fa" stroke-width="2.1"
+      stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+  </button>
+</header>
+
+<main id="app"></main>
+
+<nav id="tabbar">
+  <button class="tab" data-tab="home">
+    <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Home
+  </button>
+  <button class="tab" data-tab="marvel">
+    <svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3L22 9.3l-5 4.8 1.2 7L12 17.8 5.8 21l1.2-7-5-4.8 7.1-1z"/></svg>Marvel
+  </button>
+  <button class="tab" data-tab="dc">
+    <svg viewBox="0 0 24 24"><path d="M12 21s-8-4.6-8-11a4.6 4.6 0 018-3 4.6 4.6 0 018 3c0 6.4-8 11-8 11z"/></svg>DC
+  </button>
+  <button class="tab" data-tab="library">
+    <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 016.5 17H20V3H6.5A2.5 2.5 0 004 5.5v14z"/><path d="M4 19.5A2.5 2.5 0 006.5 22H20v-5"/></svg>Library
+  </button>
+</nav>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* =========================================================================
+   Comic Reader SPA - scrapes readcomicsonline.ru at runtime.
+   The native shell loads this file with the site origin as base URL, so
+   fetch() to the site is same-origin.
+   ========================================================================= */
+
+const BASE = 'https://readcomicsonline.ru';
+const CDN  = 'https://cdn.readcomicsonline.ru';
+const $  = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const app = () => $('#app');
+
+/* ---------------- utilities ---------------- */
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function safeUrl(u) {
+  if (!u) return '';
+  try {
+    const abs = new URL(u, BASE).href;
+    return /^(https?:)?\/\//i.test(abs) ? abs : '';
+  } catch (e) { return ''; }
+}
+function fmtViews(n) {
+  if (n == null) return '';
+  n = parseInt(String(n).replace(/[^\d]/g, ''), 10);
+  if (isNaN(n)) return '';
+  if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M views';
+  if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K views';
+  return n + ' views';
+}
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.classList.remove('show'), 2200);
+}
+function debounce(fn, ms) {
+  let h; return function () { clearTimeout(h); h = setTimeout(fn, ms); };
+}
+function store(key, val) {
+  try {
+    if (val === undefined) {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : null;
+    }
+    localStorage.setItem(key, JSON.stringify(val));
+  } catch (e) { return null; }
+}
+
+/* ---------------- storage state ---------------- */
+const State = {
+  library: store('cr.library') || {},      // slug -> {slug,title,cover,addedAt}
+  progress: store('cr.progress') || {},    // slug -> {slug,title,cover,chapter,chapterTitle,pageIndex,pageCount,updatedAt}
+  history: store('cr.history') || [],      // [{slug,title,cover,chapter,chapterTitle,at}]
+  save() {
+    store('cr.library', this.library);
+    store('cr.progress', this.progress);
+    store('cr.history', this.history);
+  },
+  toggleLibrary(comic) {
+    if (this.library[comic.slug]) {
+      delete this.library[comic.slug];
+      this.save(); toast('Removed from library');
+      return false;
+    }
+    this.library[comic.slug] = {
+      slug: comic.slug, title: comic.title, cover: comic.cover,
+      addedAt: Date.now()
+    };
+    this.save(); toast('Added to library ♥');
+    return true;
+  },
+  setProgress(p) {
+    this.progress[p.slug] = Object.assign({}, p, { updatedAt: Date.now() });
+    const h = this.history.filter(x => !(x.slug === p.slug && x.chapter === p.chapter));
+    h.unshift({ slug: p.slug, title: p.title, cover: p.cover,
+                chapter: p.chapter, chapterTitle: p.chapterTitle, at: Date.now() });
+    this.history = h.slice(0, 40);
+    this.save();
+  }
+};
+
+/* ---------------- network + cache ---------------- */
+const CACHE = {};
+async function fetchHtml(path, ttlSec) {
+  const url = /^https?:/i.test(path) ? path : BASE + path;
+  const key = 'h:' + url;
+  const hit = CACHE[key];
+  if (hit && Date.now() - hit.t < (ttlSec || 300) * 1000) return hit.doc;
+  const res = await fetch(url, { credentials: 'include' });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const html = await res.text();
+  if (!html || html.length < 100) throw new Error('Empty response');
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  CACHE[key] = { t: Date.now(), doc };
+  return doc;
+}
+async function fetchJson(path) {
+  const url = /^https?:/i.test(path) ? path : BASE + path;
+  const res = await fetch(url, { credentials: 'include' });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return res.json();
+}
+
+/* =========================================================================
+   Parsers - defensive, structure-agnostic extractors
+   ========================================================================= */
+
+// Extract comic cards from any listing page
+function parseCards(doc) {
+  const cards = {};   // slug -> card
+  const order = [];
+  const comicRe = /\/comic\/([^/?#]+)\/?$/;
+  const issueRe = /\/comic\/([^/?#]+)\/([^/?#]+)\/?$/;
+
+  // pass 1: comic links + cover + title
+  $$('a[href]', doc).forEach(a => {
+    const href = a.getAttribute('href') || '';
+    const m = href.match(comicRe);
+    if (!m) return;
+    let slug;
+    try { slug = decodeURIComponent(m[1]); } catch (e) { slug = m[1]; }
+    if (!/^[a-z0-9][a-z0-9-]*$/i.test(slug)) return;
+    if (!cards[slug]) {
+      cards[slug] = { slug, title: '', cover: '', issue: '', issueUrl: '', views: '', publisher: '' };
+      order.push(slug);
+    }
+    const c = cards[slug];
+    // cover image: inside the anchor or its immediate container
+    let img = a.querySelector('img');
+    if (!img) {
+      const box = a.closest('li, article, .item, .bs, .card, .page-item-detail, div');
+      if (box && box.querySelector) img = box.querySelector('img');
+    }
+    if (img && !c.cover) {
+      const src = img.getAttribute('src') || img.getAttribute('data-src') ||
+                  img.getAttribute('data-lazy-src') || img.getAttribute('data-original') || '';
+      if (/\/uploads\/manga\//.test(src)) c.cover = safeUrl(src);
+      if (!c.title) c.title = (img.getAttribute('alt') || '').trim();
+    }
+    // title text
+    const txt = (a.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!c.title && txt && txt.length < 220) c.title = txt;
+  });
+
+  // pass 1b: covers are the most reliable via CDN path /uploads/manga/<slug>/cover/
+  $$('img', doc).forEach(img => {
+    const src = img.getAttribute('src') || img.getAttribute('data-src') ||
+                img.getAttribute('data-lazy-src') || img.getAttribute('data-original') || '';
+    const m = src.match(/\/uploads\/manga\/([^/]+)\/cover\//);
+    if (!m) return;
+    let slug; try { slug = decodeURIComponent(m[1]); } catch (e) { slug = m[1]; }
+    const c = cards[slug];
+    if (c && !c.cover) {
+      c.cover = safeUrl(src);
+      if (!c.title) c.title = (img.getAttribute('alt') || '').trim();
+    }
+  });
+
+  // pass 2: issue links + views + publisher
+  $$('a[href]', doc).forEach(a => {
+    const href = a.getAttribute('href') || '';
+    const m = href.match(issueRe);
+    if (m) {
+      let slug; try { slug = decodeURIComponent(m[1]); } catch (e) { slug = m[1]; }
+      const c = cards[slug];
+      if (c && !c.issueUrl) {
+        c.issueUrl = safeUrl(href);
+        const itxt = (a.textContent || '').replace(/\s+/g, ' ').trim();
+        const im = itxt.match(/#\s*[\w.\-]+/);
+        c.issue = im ? im[0] : (itxt.split(' ')[0] || '');
+      }
+    }
+  });
+
+  // pass 3: publishers (category links) + views near cards
+  $$('a[href*="/comic-list/category/"]', doc).forEach(a => {
+    const box = a.closest('li, article, .item, .bs, .card, .page-item-detail, tr, div');
+    if (!box) return;
+    const link = box.querySelector('a[href*="/comic/"]');
+    if (!link) return;
+    const m = (link.getAttribute('href') || '').match(comicRe);
+    if (!m) return;
+    let slug; try { slug = decodeURIComponent(m[1]); } catch (e) { slug = m[1]; }
+    const c = cards[slug];
+    if (c && !c.publisher) c.publisher = (a.textContent || '').trim();
+  });
+
+  // views: standalone numbers in small elements near the card
+  const walker = doc.createTreeWalker(doc.body || doc, NodeFilter.SHOW_TEXT);
+  const numRe = /^[\d,.\s]{3,15}$/;
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    const v = (node.nodeValue || '').trim();
+    if (!numRe.test(v) || !/[\d]/.test(v) || !/,/.test(v)) continue;
+    const el = node.parentElement;
+    if (!el || /^(script|style)$/i.test(el.tagName)) continue;
+    const box = el.closest('li, article, .item, .bs, .card, .page-item-detail, tr');
+    if (!box) continue;
+    const link = box.querySelector('a[href*="/comic/"]');
+    if (!link) continue;
+    const m = (link.getAttribute('href') || '').match(comicRe);
+    if (!m) continue;
+    let slug; try { slug = decodeURIComponent(m[1]); } catch (e) { slug = m[1]; }
+    const c = cards[slug];
+    if (c && !c.views) c.views = v.replace(/\s/g, '');
+  }
+
+  return order.map(s => cards[s]).filter(c => c.title || c.cover);
+}
+
+// Split home page into hot vs latest sections by heading position
+function splitHome(doc, cards) {
+  let splitAt = -1;
+  const body = doc.body || doc;
+  const all = $$('h1,h2,h3,h4,div,section', body);
+  for (const el of all) {
+    const t = (el.textContent || '').toLowerCase();
+    if (/latest\s+release/.test(t) && el.children.length < 12) {
+      splitAt = cards.findIndex(c => {
+        const a = doc.querySelector('a[href*="/comic/' + c.slug + '"]');
+        return a && (el.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING);
+      });
+      break;
+    }
+  }
+  if (splitAt <= 0) return { hot: cards.slice(0, 8), latest: cards.slice(8) };
+  return { hot: cards.slice(0, splitAt), latest: cards.slice(splitAt) };
+}
+
+// Comic detail page
+function parseComic(doc, slug) {
+  const out = { slug, title: '', cover: '', status: '', views: '', author: '',
+                genres: [], synopsis: '', chapters: [] };
+
+  const ogT = doc.querySelector('meta[property="og:title"]');
+  out.title = (doc.querySelector('h1') ? doc.querySelector('h1').textContent : '')
+    .replace(/\s+/g, ' ').trim() || (ogT ? ogT.getAttribute('content') : '').replace(/\s*[|—-]\s*Read Comics Online.*$/i, '').trim();
+
+  const coverImg = $$('img', doc).find(i => /\/cover\//.test(i.getAttribute('src') || i.getAttribute('data-src') || ''));
+  out.cover = coverImg ? safeUrl(coverImg.getAttribute('src') || coverImg.getAttribute('data-src')) : '';
+
+  const bodyText = (doc.body ? doc.body.textContent : '').replace(/\s+/g, ' ');
+  const headText = bodyText.split(/author:|synopsis|chapters\b/i)[0] || bodyText.slice(0, 400);
+  const st = headText.match(/\b(Ongoing|Completed|Cancelled)/i);
+  out.status = st ? st[1] : '';
+
+  // author
+  const authorA = doc.querySelector('a[href*="/comic-list/author/"]');
+  out.author = authorA ? (authorA.textContent || '').trim() : '';
+
+  // genres/categories
+  $$('a[href*="/comic-list/category/"]', doc).forEach(a => {
+    const t = (a.textContent || '').trim();
+    if (t && !out.genres.find(g => g.name === t)) {
+      out.genres.push({ name: t, href: a.getAttribute('href') });
+    }
+  });
+
+  // views (number on the page near the comic header)
+  const viewsMatch = bodyText.match(/([\d,]{4,})/);
+  out.viewsRaw = viewsMatch ? viewsMatch[1] : '';
+
+  // synopsis: text after "Synopsis" heading until next heading
+  const heads = $$('h1,h2,h3,h4,h5,strong,b', doc);
+  for (const h of heads) {
+    if (/synopsis|summary|description/i.test((h.textContent || ''))) {
+      let parts = [];
+      let el = h.nextElementSibling;
+      while (el && !/^H[1-5]$/i.test(el.tagName)) {
+        parts.push(el.textContent);
+        el = el.nextElementSibling;
+      }
+      let syn = parts.join(' ').replace(/\s+/g, ' ').trim();
+      if (!syn && h.parentElement) syn = (h.parentElement.textContent || '').replace(h.textContent, '').replace(/\s+/g, ' ').trim();
+      if (syn.length > 40) { out.synopsis = syn; break; }
+    }
+  }
+  if (!out.synopsis) {
+    const meta = doc.querySelector('meta[name="description"], meta[property="og:description"]');
+    if (meta) out.synopsis = (meta.getAttribute('content') || '').replace(/\s+/g, ' ').trim();
+  }
+
+  // chapters: links /comic/<slug>/<chapter>
+  const chapRe = new RegExp('/comic/' + slug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '/([^/?#]+)/?$');
+  const seen = new Set();
+  $$('a[href]', doc).forEach(a => {
+    const href = a.getAttribute('href') || '';
+    const m = href.match(chapRe);
+    if (!m) return;
+    let ch; try { ch = decodeURIComponent(m[1]); } catch (e) { ch = m[1]; }
+    if (seen.has(ch)) return;
+    seen.add(ch);
+    let text = (a.textContent || '').replace(/\s+/g, ' ').trim();
+    const dateM = text.match(/(\d{1,2}\s+\w{3,}\s+\d{4}|\d{4}-\d{2}-\d{2})\s*$/);
+    const date = dateM ? dateM[1] : '';
+    let name = text.replace(out.title, '').replace(date, '').trim();
+    if (!name ||
+        /^(read (first|now|online|more)|start reading|continue reading|read|start|continue|open|view|details|chapter)$/i.test(name))
+      name = prettyChapter(ch);
+    out.chapters.push({ id: ch, name, date, url: safeUrl(href) });
+  });
+
+  return out;
+}
+
+function prettyChapter(ch) {
+  const d = decodeURIComponent(ch);
+  if (/^[\d.]+$/.test(d)) return '#' + d;
+  return '#' + d
+    .replace(/[-_]+/g, ' ')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/([A-Za-z])(\d)/g, '$1 $2')
+    .replace(/(\d)([A-Za-z])/g, '$1 $2')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// Reader/chapter page
+function parseChapter(doc, slug, chapter) {
+  const out = { pages: [], prevChapter: '', nextChapter: '', chapterTitle: '', total: 0 };
+
+  // all page images under /uploads/manga/<slug>/chapters/
+  const pageRe = new RegExp('/uploads/manga/' + slug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '/chapters/', 'i');
+  const seen = new Set();
+  $$('img', doc).forEach(img => {
+    const src = img.getAttribute('src') || img.getAttribute('data-src') ||
+                img.getAttribute('data-lazy-src') || img.getAttribute('data-original') ||
+                (img.getAttribute('srcset') || '').split(',')[0].trim().split(' ')[0] || '';
+    if (!src || !pageRe.test(src)) return;
+    const url = safeUrl(src);
+    if (!url || seen.has(url)) return;
+    seen.add(url);
+    out.pages.push(url);
+  });
+  // sort by leading page number in filename (01-xxx.webp)
+  out.pages.sort((a, b) => {
+    const na = (a.match(/(\d+)[-.][\w]*\.(webp|jpg|jpeg|png)/i) || [])[1];
+    const nb = (b.match(/(\d+)[-.][\w]*\.(webp|jpg|jpeg|png)/i) || [])[1];
+    return (parseInt(na, 10) || 0) - (parseInt(nb, 10) || 0);
+  });
+
+  // page indicator "Page x / y"
+  const bodyText = (doc.body ? doc.body.textContent : '').replace(/\s+/g, ' ');
+  const pm = bodyText.match(/Page\s*(\d+)\s*\/\s*(\d+)/i);
+  if (pm) out.total = parseInt(pm[2], 10);
+
+  // chapter title
+  const t = (doc.querySelector('h1') ? doc.querySelector('h1').textContent : '') ||
+            (doc.title || '');
+  out.chapterTitle = t.replace(/\s*[|—-]\s*Read Comics Online.*$/i, '').trim();
+
+  // prev / next chapter
+  $$('a[href]', doc).forEach(a => {
+    const txt = (a.textContent || '').toLowerCase();
+    const href = a.getAttribute('href') || '';
+    if (/prev\s*chapter|previous\s*chapter/.test(txt) && !out.prevChapter) {
+      const m = href.match(new RegExp('/comic/' + slug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '/([^/?#]+)'));
+      if (m) out.prevChapter = decodeURIComponent(m[1]);
+    }
+    if (/next\s*chapter/.test(txt) && !out.nextChapter) {
+      const m = href.match(new RegExp('/comic/' + slug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '/([^/?#]+)'));
+      if (m) out.nextChapter = decodeURIComponent(m[1]);
+    }
+  });
+
+  return out;
+}
+
+// Search suggestions endpoint
+async function siteSearch(q) {
+  try {
+    const data = await fetchJson('/search?keyword=' + encodeURIComponent(q) +
+      '&q=' + encodeURIComponent(q) + '&query=' + encodeURIComponent(q) +
+      '&term=' + encodeURIComponent(q) + '&search=' + encodeURIComponent(q));
+    const list = data && (data.suggestions || data.data || data.results || data);
+    if (!Array.isArray(list)) return [];
+    return list.map(it => {
+      const title = it.value || it.title || it.name || it.label || String(it);
+      const url = it.data || it.url || it.link || it.href || '';
+      const m = String(url).match(/\/comic\/([^/?#]+)/);
+      return {
+        slug: m ? decodeURIComponent(m[1]) : '',
+        title: String(title).replace(/\s*\([^)]*\)\s*$/, m => m).trim(),
+        cover: it.image || it.cover || it.thumbnail || '',
+        issue: '', issueUrl: '', publisher: '', views: ''
+      };
+    }).filter(c => c.slug);
+  } catch (e) {
+    return [];
+  }
+}
+
+/* =========================================================================
+   Router
+   ========================================================================= */
+const views = {};
+let currentView = 'home';
+
+function navigate(view, params, push) {
+  const state = Object.assign({ v: view }, params || {});
+  if (push !== false) history.pushState(state, '');
+  render(state);
+}
+window.addEventListener('popstate', e => {
+  if (e.state && e.state.v) render(e.state);
+  else render({ v: 'home' });
+});
+
+function render(state) {
+  currentView = state.v;
+  document.body.classList.remove('chrome-off');
+  // chrome
+  const isReader = state.v === 'reader';
+  $('#tabbar').style.display = isReader ? 'none' : 'flex';
+  $('#backBtn').style.display = (state.v === 'home') ? 'none' : 'flex';
+  $('#logoBox').style.display = (state.v === 'home') ? 'flex' : 'none';
+  if (!isReader) window.scrollTo(0, 0);
+  // tabs
+  const tabMap = { home: 'home', browse: state.cat === 'dc-comics' ? 'dc' : 'marvel',
+                   library: 'library', search: '', detail: '', reader: '' };
+  $$('#tabbar .tab').forEach(t =>
+    t.classList.toggle('on', t.dataset.tab === tabMap[state.v]));
+  (views[state.v] || views.home)(state);
+}
+
+/* =========================================================================
+   Shared UI components
+   ========================================================================= */
+function coverImg(c, cls) {
+  return `<img class="${cls || 'cover'}" loading="lazy" src="${esc(c.cover)}"
+    alt="${esc(c.title)}" referrerpolicy="no-referrer"
+    onerror="this.style.opacity=.25">`;
+}
+function cardHtml(c) {
+  return `<div class="card" data-slug="${esc(c.slug)}" onclick="goDetail('${esc(c.slug)}')">
+    ${coverImg(c)}
+    <div class="body">
+      <div class="title">${esc(c.title)}</div>
+      <div class="meta">
+        ${c.issue ? `<span class="pill">${esc(c.issue)}</span>` : ''}
+        ${c.views ? `<span class="views">${esc(fmtViews(c.views) || c.views)}</span>` : ''}
+      </div>
+    </div>
+  </div>`;
+}
+function rowHtml(c) {
+  return `<div class="row" data-slug="${esc(c.slug)}" onclick="goDetail('${esc(c.slug)}')">
+    ${coverImg(c, '')}
+    <div class="info">
+      <div class="t">${esc(c.title)}</div>
+      ${c.publisher ? `<div class="d" style="margin-top:4px">${esc(c.publisher)}</div>` : ''}
+      <div class="b">
+        ${c.issue ? `<span class="pill">${esc(c.issue)}</span>` : ''}
+        ${c.views ? `<span class="pill blue">${esc(c.views)} views</span>` : ''}
+      </div>
+    </div>
+  </div>`;
+}
+function skeletonGrid(n) {
+  let h = '<div class="grid">';
+  for (let i = 0; i < (n || 6); i++) h += '<div class="skel skel-card"></div>';
+  return h + '</div>';
+}
+function errorBox(msg, retryFn) {
+  window._retry = retryFn;
+  return `<div class="errorbox">
+    <h3>Couldn't load content</h3>
+    <p>${esc(msg || 'Check your internet connection and try again.')}</p>
+    <button class="btn primary" style="max-width:200px;margin:0 auto" onclick="window._retry && window._retry()">Retry</button>
+  </div>`;
+}
+
+/* =========================================================================
+   View: Home
+   ========================================================================= */
+views.home = async function () {
+  app().innerHTML = `
+    <div class="hero">
+      <h1>Read Marvel &amp; DC<br>Comics Online</h1>
+      <p>Thousands of issues &mdash; hot releases, full series and your personal library, all in one place.</p>
+      <div class="tiles">
+        <button class="tile marvel" onclick="goBrowse('marvel-comics')">MARVEL<small>Browse series</small></button>
+        <button class="tile dc" onclick="goBrowse('dc-comics')">DC<small>Browse series</small></button>
+      </div>
+    </div>
+    <div class="section-title wrap"><h2>🔥 Hot Comics</h2></div>
+    <div class="rail" id="hotRail">${skelRail()}</div>
+    <div class="section-title wrap"><h2>Latest Releases</h2>
+      <span class="link" onclick="goBrowse('marvel-comics')">Browse all</span></div>
+    <div class="wrap" id="latestWrap">${skeletonGrid(3)}</div>
+    ${continueHtml()}
+  `;
+  try {
+    const doc = await fetchHtml('/', 300);
+    const cards = parseCards(doc);
+    const { hot, latest } = splitHome(doc, cards);
+    $('#hotRail').innerHTML = hot.length
+      ? hot.slice(0, 12).map(cardHtml).join('')
+      : latest.slice(0, 12).map(cardHtml).join('');
+    $('#latestWrap').innerHTML = latest.length
+      ? latest.slice(0, 12).map(rowHtml).join('')
+      : '<div class="empty"><div class="big">📭</div><h3>Nothing found</h3><p>The site returned no comics.</p></div>';
+  } catch (e) {
+    $('#hotRail').innerHTML = '';
+    $('#latestWrap').innerHTML = errorBox(String(e.message || e), () => views.home());
+  }
+};
+function skelRail() {
+  let h = '';
+  for (let i = 0; i < 6; i++) h += '<div class="skel skel-card" style="min-width:132px;max-width:132px;height:210px"></div>';
+  return h;
+}
+function continueHtml() {
+  const items = Object.values(State.progress).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 3);
+  if (!items.length) return '';
+  return `
+    <div class="section-title wrap"><h2>Continue Reading</h2>
+      <span class="link" onclick="goLibrary()">Library</span></div>
+    <div class="wrap">${items.map(p => `
+      <div class="cont-row" onclick="goReader('${esc(p.slug)}','${esc(p.chapter)}')">
+        <img src="${esc(p.cover)}" alt="" referrerpolicy="no-referrer">
+        <div class="info">
+          <div class="t">${esc(p.title)}</div>
+          <div class="s">${esc(p.chapterTitle || prettyChapter(p.chapter))} &middot; page ${(p.pageIndex || 0) + 1}/${p.pageCount || '?'}</div>
+          <div class="bar"><i style="width:${Math.min(100, Math.round(((p.pageIndex || 0) + 1) / (p.pageCount || 1) * 100))}%"></i></div>
+        </div>
+      </div>`).join('')}</div>`;
+}
+
+/* =========================================================================
+   View: Browse (Marvel / DC)
+   ========================================================================= */
+const browseCache = {};   // cat -> {items, page, done}
+views.browse = async function (state) {
+  const cat = state.cat || 'marvel-comics';
+  const label = cat === 'dc-comics' ? 'DC Comics' : 'Marvel Comics';
+  if (!browseCache[cat]) browseCache[cat] = { items: [], page: 0, done: false, busy: false };
+
+  app().innerHTML = `
+    <div class="wrap">
+      <div class="section-title" style="margin-top:8px">
+        <h2>${esc(label)}</h2>
+        <span class="link" id="catCount"></span>
+      </div>
+      <div class="searchbar" style="margin:0 0 12px">
+        <input id="catFilter" placeholder="Filter ${esc(label)}..." autocomplete="off">
+      </div>
+    </div>
+    <div class="alphabar" id="alphabar"></div>
+    <div class="wrap" id="browseWrap">${skeletonGrid(6)}</div>
+    <button class="loadmore" id="loadMoreBtn" style="display:none">Load more</button>
+  `;
+
+  const wrap = $('#browseWrap');
+  async function loadMore() {
+    const bc = browseCache[cat];
+    if (bc.busy || bc.done) return;
+    bc.busy = true;
+    const btn = $('#loadMoreBtn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Loading...'; }
+    try {
+      const path = '/comic-list/category/' + cat + (bc.page > 0 ? '?page=' + (bc.page + 1) : '');
+      const doc = await fetchHtml(path, 600);
+      const found = parseCards(doc);
+      const known = new Set(bc.items.map(c => c.slug));
+      const fresh = found.filter(c => !known.has(c.slug));
+      bc.items = bc.items.concat(fresh);
+      bc.page += 1;
+      if (fresh.length === 0 || bc.page > 40) bc.done = true;
+      paint();
+    } catch (e) {
+      if (!bc.items.length) wrap.innerHTML = errorBox(String(e.message || e), () => loadMore());
+      else toast('Could not load more');
+    }
+    bc.busy = false;
+    const b2 = $('#loadMoreBtn');
+    if (b2) { b2.disabled = false; b2.textContent = 'Load more'; }
+  }
+
+  function paint(filter) {
+    const bc = browseCache[cat];
+    const f = (filter || ($('#catFilter') ? $('#catFilter').value : '') || '').trim().toLowerCase();
+    const list = f
+      ? bc.items.filter(c => c.title.toLowerCase().includes(f))
+      : bc.items;
+    $('#catCount').textContent = bc.items.length + ' series';
+    wrap.innerHTML = list.length
+      ? '<div class="grid">' + list.map(cardHtml).join('') + '</div>'
+      : (bc.items.length
+          ? '<div class="empty"><div class="big">🔍</div><h3>No matches</h3><p>Try a different filter.</p></div>'
+          : '<div class="empty"><div class="big">📭</div><h3>Empty</h3><p>No comics found.</p></div>');
+    const btn = $('#loadMoreBtn');
+    if (btn) btn.style.display = bc.done ? 'none' : 'block';
+  }
+
+  $('#catFilter').addEventListener('input', debounce(() => paint(), 180));
+  $('#loadMoreBtn').addEventListener('click', loadMore);
+
+  // alphabet quick filter
+  const letters = '#ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+  $('#alphabar').innerHTML = letters.map(l => `<button data-l="${l}">${l}</button>`).join('');
+  $$('#alphabar button').forEach(b => b.addEventListener('click', () => {
+    $$('#alphabar button').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    const l = b.dataset.l;
+    const bc = browseCache[cat];
+    const list = bc.items.filter(c => {
+      const ch = (c.title.trim()[0] || '').toUpperCase();
+      return l === '#' ? /\d/.test(ch) : ch === l;
+    });
+    wrap.innerHTML = list.length
+      ? '<div class="grid">' + list.map(cardHtml).join('') + '</div>'
+      : '<div class="empty"><div class="big">🔍</div><h3>Nothing under "' + l + '"</h3><p>Load more series or pick another letter.</p></div>';
+    window.scrollTo(0, 0);
+  }));
+
+  if (!browseCache[cat].items.length) await loadMore();
+  else paint();
+};
+
+/* =========================================================================
+   View: Search
+   ========================================================================= */
+views.search = async function (state) {
+  app().innerHTML = `
+    <div class="searchbar">
+      <input id="q" placeholder="Search comics... (e.g. Batman, Spider-Man)" autocomplete="off"
+        value="${esc(state.q || '')}">
+      <button class="btn primary" id="goSearch">Search</button>
+    </div>
+    <div class="wrap" id="searchWrap">
+      <div class="empty"><div class="big">🔎</div>
+        <h3>Find your next read</h3>
+        <p>Search across Marvel &amp; DC comics.</p></div>
+    </div>
+  `;
+  const wrap = $('#searchWrap');
+
+  async function doSearch() {
+    const q = $('#q').value.trim();
+    if (q.length < 2) return;
+    history.replaceState({ v: 'search', q }, '');
+    wrap.innerHTML = skeletonGrid(6);
+    const results = await siteSearch(q);
+    // client-side fallback: filter loaded browse caches + library
+    const local = [];
+    Object.values(browseCache).forEach(bc =>
+      bc.items.forEach(c => {
+        if (c.title.toLowerCase().includes(q.toLowerCase()) &&
+            !results.find(r => r.slug === c.slug)) local.push(c);
+      }));
+    Object.values(State.library).forEach(c => {
+      if (c.title.toLowerCase().includes(q.toLowerCase()) &&
+          !results.find(r => r.slug === c.slug) &&
+          !local.find(r => r.slug === c.slug)) local.push(c);
+    });
+    const all = results.concat(local);
+    wrap.innerHTML = all.length
+      ? `<div class="section-title" style="margin-top:4px"><h2>Results for "${esc(q)}"</h2>
+          <span class="link">${all.length} found</span></div>
+         <div class="grid">${all.map(cardHtml).join('')}</div>`
+      : `<div class="empty"><div class="big">😕</div><h3>No results</h3>
+          <p>Nothing matched "${esc(q)}".<br>Try Marvel or DC tabs to browse by publisher.</p>
+          <button class="btn ghost" style="max-width:220px;margin:0 auto"
+            onclick="goBrowse('marvel-comics')">Browse Marvel</button></div>`;
+  }
+  $('#goSearch').addEventListener('click', doSearch);
+  $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+  if (state.q) doSearch();
+  else $('#q').focus();
+};
+
+/* =========================================================================
+   View: Comic detail
+   ========================================================================= */
+views.detail = async function (state) {
+  const slug = state.slug;
+  app().innerHTML = `<div id="detailWrap">
+    <div class="detail-hero">
+      <div class="bgblur"></div>
+      <div class="inner">
+        <div class="skel cover" style="width:128px;height:180px;border-radius:14px"></div>
+        <div style="flex:1">
+          <div class="skel" style="height:22px;width:85%;border-radius:8px;margin:4px 0 12px"></div>
+          <div class="skel" style="height:14px;width:60%;border-radius:8px;margin-bottom:10px"></div>
+          <div class="skel" style="height:14px;width:70%;border-radius:8px"></div>
+        </div>
+      </div>
+    </div>
+    ${skeletonGrid(3)}
+  </div>`;
+
+  try {
+    const doc = await fetchHtml('/comic/' + slug, 300);
+    const c = parseComic(doc, slug);
+    if (!c.chapters.length && !c.title) throw new Error('Comic not found');
+
+    const inLib = !!State.library[slug];
+    const prog = State.progress[slug];
+    const chaptersDesc = c.chapters;      // site order: newest first
+    const chaptersAsc = c.chapters.slice().reverse();
+    const readFirst = chaptersAsc[0];
+    const latest = chaptersDesc[0];
+
+    $('#detailWrap').innerHTML = `
+      <div class="detail-hero">
+        <div class="bgblur" style="background-image:url('${esc(c.cover)}')"></div>
+        <div class="inner">
+          ${coverImg(c)}
+          <div style="flex:1;min-width:0">
+            <h1>${esc(c.title)}</h1>
+            <div class="metarow">
+              ${c.status ? `<span class="pill hot">${esc(c.status)}</span>` : ''}
+              ${latest ? `<span class="pill">Latest: ${esc(latest.name)}</span>` : ''}
+              ${c.viewsRaw ? `<span class="pill blue">${esc(c.viewsRaw)} views</span>` : ''}
+            </div>
+            ${c.author ? `<div style="font-size:12px;color:var(--sub)">Author: <b style="color:var(--txt)">${esc(c.author)}</b></div>` : ''}
+            ${c.genres.length ? `<div style="font-size:12px;color:var(--sub);margin-top:5px">Genres: ${
+              c.genres.map(g => `<b style="color:var(--gold)">${esc(g.name)}</b>`).join(', ')}</div>` : ''}
+          </div>
+        </div>
+        <div class="btnrow">
+          ${prog ? `<button class="btn primary" onclick="goReader('${esc(slug)}','${esc(prog.chapter)}')">▶ Continue ${esc(prog.chapterTitle || prettyChapter(prog.chapter))}</button>` : ''}
+          ${readFirst ? `<button class="btn ${prog ? 'ghost' : 'primary'}" onclick="goReader('${esc(slug)}','${esc(readFirst.id)}')">▶ Read First</button>` : ''}
+          <button class="btn ${inLib ? 'saved' : 'ghost'}" id="libBtn" onclick="toggleLib('${esc(slug)}')">
+            ${inLib ? '✓ In Library' : '♥ Add to Library'}
+          </button>
+        </div>
+        ${c.synopsis ? `<div class="synopsis clamp" id="syn">${esc(c.synopsis)}</div>
+          <span class="more-link" id="moreBtn">Read more ▾</span>` : ''}
+        <div class="chap-head">
+          <h2>Chapters (${c.chapters.length})</h2>
+          <div class="seg">
+            <button id="segNew" class="on">Newest</button>
+            <button id="segOld">Oldest</button>
+          </div>
+        </div>
+        <div id="chapList"></div>
+      </div>`;
+
+    window._detail = c;
+    let asc = false;
+    function paintChapters() {
+      const list = asc ? chaptersAsc : chaptersDesc;
+      $('#chapList').innerHTML = list.map(ch => `
+        <div class="chap ${prog && prog.chapter === ch.id ? 'reading' : ''}"
+             onclick="goReader('${esc(slug)}','${esc(ch.id)}')">
+          <div class="n">${esc(ch.name)}</div>
+          ${ch.date ? `<div class="dt">${esc(ch.date)}</div>` : ''}
+          <div class="go">›</div>
+        </div>`).join('') || '<div class="empty"><p>No chapters found.</p></div>';
+    }
+    paintChapters();
+    $('#segNew').addEventListener('click', () => {
+      asc = false; $('#segNew').classList.add('on'); $('#segOld').classList.remove('on'); paintChapters();
+    });
+    $('#segOld').addEventListener('click', () => {
+      asc = true; $('#segOld').classList.add('on'); $('#segNew').classList.remove('on'); paintChapters();
+    });
+    const moreBtn = $('#moreBtn');
+    if (moreBtn) moreBtn.addEventListener('click', () => {
+      const syn = $('#syn');
+      syn.classList.toggle('clamp');
+      moreBtn.textContent = syn.classList.contains('clamp') ? 'Read more ▾' : 'Show less ▴';
+    });
+  } catch (e) {
+    $('#detailWrap').innerHTML = errorBox(String(e.message || e), () => views.detail(state));
+  }
+};
+
+function toggleLib(slug) {
+  const c = window._detail;
+  if (!c) return;
+  const saved = State.toggleLibrary({ slug: c.slug, title: c.title, cover: c.cover });
+  const b = $('#libBtn');
+  if (b) {
+    b.className = 'btn ' + (saved ? 'saved' : 'ghost');
+    b.textContent = saved ? '✓ In Library' : '♥ Add to Library';
+  }
+}
+
+/* =========================================================================
+   View: Reader
+   ========================================================================= */
+views.reader = async function (state) {
+  const { slug, chapter } = state;
+  document.body.classList.add('chrome-off');
+  app().innerHTML = `
+    <div class="reader-top">
+      <button class="iconbtn" onclick="history.back()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#eef1fa"
+          stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <div class="t"><div class="n">Loading...</div><div class="p">&nbsp;</div></div>
+    </div>
+    <div class="pages" id="pages">
+      <div class="skel" style="height:60vh;margin:6px 10px;border-radius:12px"></div>
+    </div>
+    <div class="reader-bottom">
+      <button class="btn ghost" id="prevChap">‹ Prev Ch.</button>
+      <button class="btn primary" id="nextChap">Next Ch. ›</button>
+    </div>
+  `;
+
+  let chapData;
+  try {
+    const doc = await fetchHtml('/comic/' + slug + '/' + chapter, 300);
+    chapData = parseChapter(doc, slug, chapter);
+    if (!chapData.pages.length) throw new Error('No pages found for this chapter');
+  } catch (e) {
+    $('#pages').innerHTML = errorBox(String(e.message || e), () => views.reader(state));
+    return;
+  }
+
+  // comic meta (cached from detail if available)
+  const detail = window._detail && window._detail.slug === slug ? window._detail : null;
+  const title = detail ? detail.title : slug.replace(/-/g, ' ');
+  const cover = detail ? detail.cover : '';
+
+  $('.reader-top .t .n').textContent = chapData.chapterTitle || prettyChapter(chapter);
+  const prog = State.progress[slug];
+
+  // restore reading position
+  const restoreIdx = (prog && prog.chapter === chapter && prog.pageIndex) ? prog.pageIndex : 0;
+
+  $('#pages').innerHTML = chapData.pages.map((p, i) => `
+    <div class="page" data-idx="${i}">
+      <img src="${esc(p)}" alt="Page ${i + 1}" referrerpolicy="no-referrer"
+        ${i > 1 ? 'loading="lazy"' : ''} data-idx="${i}">
+      <div class="page-num">PAGE ${i + 1} / ${chapData.pages.length}</div>
+    </div>`).join('') + `
+    <div class="chapter-end">
+      <h3>End of ${esc(chapData.chapterTitle || prettyChapter(chapter))}</h3>
+      <p>${chapData.nextChapter ? 'Next: ' + esc(prettyChapter(chapData.nextChapter)) : 'You reached the last chapter.'}</p>
+      ${chapData.nextChapter
+        ? `<button class="btn primary" onclick="goReader('${esc(slug)}','${esc(chapData.nextChapter)}')">Read Next Chapter ›</button>`
+        : `<button class="btn ghost" onclick="goDetail('${esc(slug)}')">Back to series</button>`}
+    </div>`;
+
+  // chrome + page tracking
+  const pagesEl = $('#pages');
+  let currentIdx = restoreIdx;
+  function updateCount() {
+    $('.reader-top .t .p').textContent =
+      'Page ' + (currentIdx + 1) + ' / ' + chapData.pages.length;
+    if (window._saveT) clearTimeout(window._saveT);
+    window._saveT = setTimeout(() => {
+      State.setProgress({
+        slug, title, cover,
+        chapter, chapterTitle: chapData.chapterTitle || prettyChapter(chapter),
+        pageIndex: currentIdx, pageCount: chapData.pages.length
+      });
+    }, 600);
+  }
+  updateCount();
+
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(entries => {
+      let best = null, bestR = 0;
+      entries.forEach(en => {
+        if (en.intersectionRatio > bestR) { bestR = en.intersectionRatio; best = en.target; }
+      });
+      if (best && bestR > 0.25) {
+        const idx = parseInt(best.dataset.idx, 10);
+        if (idx !== currentIdx) { currentIdx = idx; updateCount(); }
+      }
+    }, { threshold: [0.25, 0.5, 0.75] });
+    $$('.page', pagesEl).forEach(p => io.observe(p));
+  }
+
+  // restore scroll position
+  if (restoreIdx > 0) {
+    const target = pagesEl.querySelector('.page[data-idx="' + restoreIdx + '"] img');
+    if (target) {
+      const jump = () => target.scrollIntoView({ block: 'start' });
+      if (target.complete) jump();
+      else target.addEventListener('load', jump, { once: true });
+    }
+  }
+
+  // tap zones: left third = prev page, right third = next page, middle = toggle chrome
+  pagesEl.addEventListener('click', e => {
+    if (e.target.closest('button, a')) return;
+    const w = window.innerWidth;
+    const x = e.clientX;
+    const imgs = $$('.page', pagesEl);
+    if (x < w * 0.32) {
+      if (currentIdx > 0) imgs[currentIdx - 1].scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else if (x > w * 0.68) {
+      if (currentIdx < imgs.length - 1) imgs[currentIdx + 1].scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      document.body.classList.toggle('chrome-off');
+    }
+  });
+
+  // chapter nav buttons
+  $('#prevChap').disabled = !chapData.prevChapter;
+  $('#nextChap').disabled = !chapData.nextChapter;
+  $('#prevChap').addEventListener('click', () => {
+    if (chapData.prevChapter) goReader(slug, chapData.prevChapter);
+  });
+  $('#nextChap').addEventListener('click', () => {
+    if (chapData.nextChapter) goReader(slug, chapData.nextChapter);
+    else toast('This is the latest chapter');
+  });
+};
+
+/* =========================================================================
+   View: Library
+   ========================================================================= */
+views.library = function () {
+  const libs = Object.values(State.library).sort((a, b) => b.addedAt - a.addedAt);
+  const cont = Object.values(State.progress).sort((a, b) => b.updatedAt - a.updatedAt);
+  const hist = State.history.slice(0, 12);
+
+  app().innerHTML = `
+    <div class="wrap">
+      <div class="section-title" style="margin-top:8px"><h2>My Library</h2>
+        <span class="link">${libs.length} saved</span></div>
+      ${libs.length
+        ? `<div class="grid">${libs.map(c => `
+            <div class="card" onclick="goDetail('${esc(c.slug)}')">
+              ${coverImg(c)}
+              <div class="body"><div class="title">${esc(c.title)}</div>
+                <div class="meta">
+                  <button class="pill hot" onclick="event.stopPropagation();removeLib('${esc(c.slug)}')">✕ Remove</button>
+                </div>
+              </div>
+            </div>`).join('')}</div>`
+        : `<div class="empty"><div class="big">📚</div>
+            <h3>Your library is empty</h3>
+            <p>Open any comic and tap<br>"Add to Library" to save it here.</p>
+            <button class="btn primary" style="max-width:220px;margin:0 auto"
+              onclick="goBrowse('marvel-comics')">Browse Comics</button></div>`}
+
+      ${cont.length ? `
+        <div class="section-title"><h2>Continue Reading</h2></div>
+        ${cont.map(p => `
+          <div class="cont-row" onclick="goReader('${esc(p.slug)}','${esc(p.chapter)}')">
+            <img src="${esc(p.cover)}" alt="" referrerpolicy="no-referrer">
+            <div class="info">
+              <div class="t">${esc(p.title)}</div>
+              <div class="s">${esc(p.chapterTitle || prettyChapter(p.chapter))} &middot; page ${(p.pageIndex || 0) + 1}/${p.pageCount || '?'}</div>
+              <div class="bar"><i style="width:${Math.min(100, Math.round(((p.pageIndex || 0) + 1) / (p.pageCount || 1) * 100))}%"></i></div>
+            </div>
+          </div>`).join('')}` : ''}
+
+      ${hist.length ? `
+        <div class="section-title"><h2>History</h2>
+          <span class="link" onclick="clearHistory()">Clear</span></div>
+        ${hist.map(h => `
+          <div class="cont-row" onclick="goReader('${esc(h.slug)}','${esc(h.chapter)}')">
+            <img src="${esc(h.cover)}" alt="" referrerpolicy="no-referrer">
+            <div class="info">
+              <div class="t">${esc(h.title)}</div>
+              <div class="s">${esc(h.chapterTitle || prettyChapter(h.chapter))}</div>
+            </div>
+          </div>`).join('')}` : ''}
+    </div>
+    <div style="height:20px"></div>
+  `;
+};
+function removeLib(slug) {
+  delete State.library[slug];
+  State.save();
+  toast('Removed from library');
+  views.library();
+}
+function clearHistory() {
+  State.history = [];
+  State.save();
+  toast('History cleared');
+  views.library();
+}
+
+/* =========================================================================
+   Navigation helpers (used from inline handlers)
+   ========================================================================= */
+function goDetail(slug) {
+  window._detail = null;
+  navigate('detail', { slug });
+}
+function goReader(slug, chapter) {
+  navigate('reader', { slug, chapter });
+}
+function goBrowse(cat) {
+  navigate('browse', { cat });
+}
+function goLibrary() {
+  navigate('library', {});
+}
+function goSearch() {
+  navigate('search', {});
+}
+
+/* =========================================================================
+   Global wiring
+   ========================================================================= */
+$('#backBtn').addEventListener('click', () => history.back());
+$('#searchBtn').addEventListener('click', () => goSearch());
+$$('#tabbar .tab').forEach(t => t.addEventListener('click', () => {
+  const tab = t.dataset.tab;
+  if (tab === 'home') navigate('home', {});
+  else if (tab === 'marvel') goBrowse('marvel-comics');
+  else if (tab === 'dc') goBrowse('dc-comics');
+  else if (tab === 'library') goLibrary();
+}));
+
+history.replaceState({ v: 'home' }, '');
+render({ v: 'home' });
+</script>
+</body>
+</html>
