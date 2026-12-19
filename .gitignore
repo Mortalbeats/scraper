@@ -1,0 +1,9 @@
+# build outputs
+build/
+tools/bin/
+tools/wheels/
+tools/android.jar
+tools/venv/
+__pycache__/
+*.pyc
+.venv/
